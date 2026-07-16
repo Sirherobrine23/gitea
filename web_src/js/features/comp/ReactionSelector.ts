@@ -3,6 +3,8 @@ import {registerGlobalEventFunc} from '../../modules/observer.ts';
 import {createTippy} from '../../modules/tippy.ts';
 import {createElementFromHTML} from '../../utils/dom.ts';
 
+export const issueLiveRefreshEvent = 'gitea:issue-live-refresh';
+
 export function initCompReactionSelector() {
   registerGlobalEventFunc('click', 'onReactionPickerClick', (btn: HTMLElement) => {
     if (btn._tippy) return;
@@ -40,5 +42,6 @@ export function initCompReactionSelector() {
     const newBottomReactions = createElementFromHTML(data.html);
     bottomReactions.replaceWith(newBottomReactions);
     if (hadFocus) newBottomReactions.querySelector<HTMLElement>('.select-reaction')?.focus();
+    document.dispatchEvent(new CustomEvent(issueLiveRefreshEvent));
   });
 }

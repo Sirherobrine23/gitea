@@ -103,6 +103,7 @@ func NewComment(ctx *context.Context) {
 		}
 	} // end if: handle close or reopen
 
+	notifyIssueLiveIssue(issue)
 	ctx.JSONRedirect(redirect)
 }
 
@@ -183,6 +184,7 @@ func UpdateCommentContent(ctx *context.Context) {
 		return
 	}
 
+	notifyIssueLiveIssue(comment.Issue)
 	ctx.JSON(http.StatusOK, map[string]any{
 		"content":        commentContentHTML(ctx, comment.RenderedContent),
 		"contentVersion": comment.ContentVersion,
@@ -202,6 +204,7 @@ func DeleteComment(ctx *context.Context) {
 		return
 	}
 
+	notifyIssueLiveIssue(comment.Issue)
 	ctx.Status(http.StatusOK)
 }
 
@@ -251,6 +254,7 @@ func ChangeCommentReaction(ctx *context.Context) {
 		return
 	}
 
+	notifyIssueLiveIssue(comment.Issue)
 	renderReactions(ctx, fmt.Sprintf("%s/comments/%d/reactions", ctx.Repo.RepoLink, comment.ID), comment.Reactions, setting.UI.Reactions)
 }
 
