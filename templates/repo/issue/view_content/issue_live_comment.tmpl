@@ -1,0 +1,9 @@
+<div id="{{.Issue.HashTag}}" class="timeline-item comment issue-content-comment">
+	<div class="content comment-container">
+		{{template "shared/reactions" dict
+			"AllowedReactions" $.AllowedIssueReactions
+			"ActionURL" (printf "%s/issues/%d/reactions" $.RepoLink .Issue.Index)
+			"Reactions" .Issue.Reactions.GroupByType
+		}}
+	</div>
+</div>

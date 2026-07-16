@@ -42,6 +42,7 @@ export function initCompReactionSelector() {
     const newBottomReactions = createElementFromHTML(data.html);
     bottomReactions.replaceWith(newBottomReactions);
     if (hadFocus) newBottomReactions.querySelector<HTMLElement>('.select-reaction')?.focus();
+    // Ask the live update socket to reconcile immediately.
     document.dispatchEvent(new CustomEvent(issueLiveRefreshEvent));
   });
 }
