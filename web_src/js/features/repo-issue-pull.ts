@@ -4,6 +4,8 @@ import {shouldTriggerAreYouSure} from '../modules/are-you-sure.ts';
 import {createTippy, getAttachedTippyInstance} from '../modules/tippy.ts';
 import {addDelegatedEventListener, createElementFromHTML, activePageTimerRefresh} from '../utils/dom.ts';
 
+export const pullMergeBoxReloadEvent = 'gitea-pull-merge-box-reload';
+
 const reloadingIntervalAttr = 'data-pull-merge-box-reloading-interval';
 
 // owns the merge box element across refreshes, so the user's choices survive them
@@ -22,6 +24,7 @@ class PullMergeBox {
     addDelegatedEventListener(this.el, 'click', '[data-kind]', (toggle) => {
       toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
     });
+    this.el.addEventListener(pullMergeBoxReloadEvent, () => { void this.refresh() });
     await this.initContent();
     activePageTimerRefresh({
       interval: () => this.el.isConnected ? Number(this.el.getAttribute(reloadingIntervalAttr)) : 0,
@@ -78,12 +81,12 @@ class PullMergeBox {
   }
 
   private async refresh() {
-    if (this.isBusy()) return;
+    if (!this.el.isConnected || this.isBusy()) return;
     const pullLink = this.el.getAttribute('data-pull-link')!;
     const resp = await GET(`${pullLink}/merge_box`);
     if (!resp.ok) return;
     const respText = (await resp.text()).trim();
-    if (this.isBusy()) return;
+    if (!this.el.isConnected || this.isBusy()) return;
     const newEl = createElementFromHTML(respText);
     if (this.el.getAttribute('data-pull-merge-schedule') !== newEl.getAttribute('data-pull-merge-schedule')) {
       if (!shouldTriggerAreYouSure()) window.location.reload(); // with unsaved edits, retry on the next poll

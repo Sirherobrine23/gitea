@@ -151,6 +151,11 @@ func prepareIssueLiveSnapshot(ctx *context.Context) (string, error) {
 	}
 	if issue.IsPull {
 		ctx.Data["BaseTarget"] = issue.PullRequest.BaseBranch
+		canMarkConversation, err := issues_model.CanMarkConversation(ctx, issue, ctx.Doer, ctx.Repo.Permission)
+		if err != nil {
+			return "", err
+		}
+		ctx.Data["CanMarkConversation"] = canMarkConversation
 	}
 
 	prepareIssueViewCommentsAndSidebarParticipants(ctx, issue)
