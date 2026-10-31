@@ -25,6 +25,7 @@ import (
 	"gitea.dev/modules/setting"
 	"gitea.dev/modules/templates"
 	"gitea.dev/services/context"
+	issue_service "gitea.dev/services/issue"
 	user_service "gitea.dev/services/user"
 
 	"github.com/coder/websocket"
@@ -130,7 +131,7 @@ func prepareIssueLiveSnapshot(ctx *context.Context) (string, error) {
 	if err := issue.LoadAttributes(ctx); err != nil {
 		return "", err
 	}
-	if err := filterXRefComments(ctx, issue); err != nil {
+	if issue.Comments, err = issue_service.FilterReadableComments(ctx, ctx.Doer, ctx.Repo.Permission, issue, issue.Comments); err != nil {
 		return "", err
 	}
 	// The issue/PR description is the first timeline entry. It must be prepared
