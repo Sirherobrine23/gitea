@@ -265,6 +265,7 @@ func Routes() *web.Router {
 
 	routes.Head("/", misc.DummyOK) // for health check - doesn't need to be passed through gzip handler
 	routes.Methods("GET, HEAD, OPTIONS", "/assets/*", routing.MarkLogLevelTrace, public.AssetsCors(), public.FileHandlerFunc())
+	routes.Methods("GET, HEAD", "/-/service-worker.js", routing.MarkLogLevelTrace, public.ServiceWorkerHandlerFunc())
 	routes.Methods("GET, HEAD", "/avatars/*", avatarStorageHandler(setting.Avatar.Storage, "avatars", storage.Avatars))
 	routes.Methods("GET, HEAD", "/repo-avatars/*", avatarStorageHandler(setting.RepoAvatar.Storage, "repo-avatars", storage.RepoAvatars))
 	routes.Methods("GET, HEAD", "/favicon.ico", misc.StaticRedirect("/assets/img/favicon.png"))
@@ -649,6 +650,11 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 			m.Get("", user_setting.Notifications)
 			m.Post("/email", user_setting.NotificationsEmailPost)
 			m.Post("/actions", user_setting.NotificationsActionsEmailPost)
+			m.Post("/browser", user_setting.NotificationsBrowserPost)
+			m.Post("/push/subscribe", user_setting.NotificationsPushSubscribePost)
+			m.Post("/push/unsubscribe", user_setting.NotificationsPushUnsubscribePost)
+			m.Post("/push/delete", user_setting.NotificationsPushDeletePost)
+			m.Post("/push/test", user_setting.NotificationsPushTestPost)
 		})
 		m.Group("/security", func() {
 			m.Get("", security.Security)

@@ -174,6 +174,7 @@ function reducedSourcemapPlugin(): Plugin {
     'js/external-render-frontend.',
     'js/external-render-helper.',
     'js/user-events.sharedworker.',
+    'js/notifications-serviceworker.',
   ];
   return {
     name: 'reduced-sourcemap',
@@ -300,6 +301,7 @@ export default defineConfig(commonViteOpts({
   plugins: [
     iifePlugin('iife.ts'),
     iifePlugin('external-render-helper.ts'),
+    iifePlugin('notifications-serviceworker.ts'),
     viteDevServerPortPlugin(),
     reducedSourcemapPlugin(),
     filterCssUrlPlugin(),

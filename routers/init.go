@@ -45,6 +45,7 @@ import (
 	markup_service "gitea.dev/services/markup"
 	"gitea.dev/services/mergequeue"
 	mirror_service "gitea.dev/services/mirror"
+	"gitea.dev/services/notifications"
 	"gitea.dev/services/oauth2_provider"
 	packages_spec "gitea.dev/services/packages/pkgspec"
 	pull_service "gitea.dev/services/pull"
@@ -152,6 +153,7 @@ func InitWebInstalled(ctx context.Context) {
 	mustInitCtx(ctx, automerge.Init)
 	mustInit(task.Init)
 	mustInit(websocket_service.Init)
+	mustInitCtx(ctx, notifications.InitWebPush)
 	mustInitCtx(ctx, mailer_incoming.Init)
 
 	mustInitCtx(ctx, syncAppConfForGit)

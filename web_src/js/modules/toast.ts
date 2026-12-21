@@ -38,12 +38,13 @@ const levels: ToastLevels = {
 type ToastOpts = {
   useHtmlBody?: boolean,
   preventDuplicates?: boolean | string,
+  icon?: SvgName,
 } & Options;
 
 type ToastifyElement = HTMLElement & {_giteaToastifyInstance?: Toast};
 
 /** See https://github.com/apvarun/toastify-js#api for options */
-function showToast(message: string, level: Intent = 'info', {gravity, position, duration, useHtmlBody, preventDuplicates = true, ...other}: ToastOpts = {}): Toast | null {
+function showToast(message: string, level: Intent = 'info', {gravity, position, duration, useHtmlBody, preventDuplicates = true, icon, ...other}: ToastOpts = {}): Toast | null {
   const duplicateKey = preventDuplicates ? (typeof preventDuplicates === 'string' ? preventDuplicates : `${level}-${message}`) : '';
 
   // prevent showing duplicate toasts with the same level and message, and give visual feedback for end users
@@ -58,11 +59,11 @@ function showToast(message: string, level: Intent = 'info', {gravity, position, 
     }
   }
 
-  const {icon, duration: levelDuration} = levels[level];
+  const {icon: levelIcon, duration: levelDuration} = levels[level];
   const bodyHtml = useHtmlBody ? message : htmlEscape(message);
   const toast = Toastify({
     text: html`
-      <div class='toast-icon'>${svgRaw(icon)}</div>
+      <div class='toast-icon'>${svgRaw(icon ?? levelIcon)}</div>
       <div class='toast-body'><span class="toast-duplicate-number tw-hidden">1</span>${htmlRaw(bodyHtml)}</div>
       <button class='btn toast-close'>${svgRaw('octicon-x')}</button>
     `,

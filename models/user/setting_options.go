@@ -28,6 +28,9 @@ const (
 	SettingEmailNotificationGiteaActionsFailureOnly = "failure-only" // Default for actions email preference
 	SettingEmailNotificationGiteaActionsDisabled    = "disabled"
 
+	SettingsKeyNotificationForeground = "notification.foreground_enabled"
+	SettingsKeyNotificationBackground = "notification.background_enabled"
+
 	SettingsKeyManagedSSHKey = "managed_ssh.key"
 
 	SettingsKeyActionsConfig = "actions.config"

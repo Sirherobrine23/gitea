@@ -77,14 +77,29 @@ export type StopwatchData = {
   seconds: number,
 };
 
+export type NotificationEventData = {
+  title: string,
+  body: string,
+  url: string,
+  tag: string,
+  source: string,
+  repoName?: string,
+  issueIndex?: number,
+  actorName?: string,
+  icon?: string,
+  isTest?: boolean,
+  foregroundEnabled?: boolean,
+};
+
 // keep in sync with services/websocket
 export type ServerUserEventMessage =
   {eventType: 'notification-count', eventData: {count: number}} |
+  {eventType: 'notification', eventData: NotificationEventData} |
   {eventType: 'stopwatches', eventData: Array<StopwatchData>} |
   {eventType: 'pull-head', eventData: {pullID: number, head: string}} |
   {eventType: 'logout'};
 
-export const serverUserEventTypes = ['notification-count', 'stopwatches', 'pull-head', 'logout'] as const satisfies ReadonlyArray<ServerUserEventMessage['eventType']>;
+export const serverUserEventTypes = ['notification-count', 'notification', 'stopwatches', 'pull-head', 'logout'] as const satisfies ReadonlyArray<ServerUserEventMessage['eventType']>;
 
 export type UserEventMessage = ServerUserEventMessage |
   {eventType: 'worker-unavailable'} |

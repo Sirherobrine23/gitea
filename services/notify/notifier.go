@@ -91,5 +91,7 @@ type Notifier interface {
 
 	NotificationCountChange(ctx context.Context, userID int64)
 
+	UserNotification(ctx context.Context, userID int64, payload *api.WebNotification)
+
 	StopwatchChanged(ctx context.Context, user *user_model.User)
 }

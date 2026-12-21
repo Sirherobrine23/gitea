@@ -4,11 +4,15 @@
 package integration
 
 import (
+	"crypto/rand"
+	"encoding/base64"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 
+	activities_model "gitea.dev/models/activities"
 	auth_model "gitea.dev/models/auth"
 	"gitea.dev/models/unittest"
 	user_model "gitea.dev/models/user"
@@ -17,11 +21,13 @@ import (
 	"gitea.dev/modules/setting"
 	"gitea.dev/modules/test"
 	"gitea.dev/modules/translation"
+	"gitea.dev/modules/webpush"
 	"gitea.dev/services/mailer"
 	sender_service "gitea.dev/services/mailer/sender"
 	"gitea.dev/tests"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestUserSettings(t *testing.T) {
@@ -42,6 +48,7 @@ func TestUserSettings(t *testing.T) {
 	t.Run("RenameReservedUsername", testRenameReservedUsername)
 	t.Run("ChangeFullName", testChangeFullName)
 	t.Run("LocationMapLink", testUserLocationMapLink)
+	t.Run("Notifications", testUserSettingsNotifications)
 	t.Run("RenameUsername", testRenameUsername)
 }
 
@@ -598,4 +605,94 @@ func testUserLocationMapLink(t *testing.T) {
 	resp := session.MakeRequest(t, req, http.StatusOK)
 	htmlDoc := NewHTMLParser(t, resp.Body)
 	AssertHTMLElement(t, htmlDoc, `a[href="https://example/foo/A%2Fb"]`, true)
+}
+
+func testUserSettingsNotifications(t *testing.T) {
+	defer test.MockVariableValue(&setting.Service.EnableNotifyMail, false)()
+
+	session := loginUser(t, "user2")
+	resp := session.MakeRequest(t, NewRequest(t, "GET", "/user/settings/notifications"), http.StatusOK)
+	doc := NewHTMLParser(t, resp.Body)
+	AssertHTMLElement(t, doc, `form[action="/user/settings/notifications/browser"]`, true)
+	AssertHTMLElement(t, doc, `#browser-push-settings`, true)
+
+	// Service Worker endpoint must serve with root scope header and no-cache policy
+	swResp := MakeRequest(t, NewRequest(t, "GET", "/-/service-worker.js"), http.StatusOK)
+	assert.Equal(t, "/", swResp.Header().Get("Service-Worker-Allowed"))
+	assert.Equal(t, "no-cache", swResp.Header().Get("Cache-Control"))
+
+	// Save browser preferences (unchecked checkboxes -> false)
+	session.MakeRequest(t, NewRequestWithValues(t, "POST", "/user/settings/notifications/browser", map[string]string{}), http.StatusSeeOther)
+	fg, err := user_model.GetUserSetting(t.Context(), 2, user_model.SettingsKeyNotificationForeground)
+	require.NoError(t, err)
+	assert.Equal(t, "false", fg)
+	bg, err := user_model.GetUserSetting(t.Context(), 2, user_model.SettingsKeyNotificationBackground)
+	require.NoError(t, err)
+	assert.Equal(t, "false", bg)
+
+	session.MakeRequest(t, NewRequestWithValues(t, "POST", "/user/settings/notifications/browser", map[string]string{
+		"foreground_enabled": "true",
+		"background_enabled": "true",
+	}), http.StatusSeeOther)
+	fg, err = user_model.GetUserSetting(t.Context(), 2, user_model.SettingsKeyNotificationForeground)
+	require.NoError(t, err)
+	assert.Equal(t, "true", fg)
+	bg, err = user_model.GetUserSetting(t.Context(), 2, user_model.SettingsKeyNotificationBackground)
+	require.NoError(t, err)
+	assert.Equal(t, "true", bg)
+
+	// Reject non-HTTPS / invalid keys
+	session.MakeRequest(t, NewRequestWithJSON(t, "POST", "/user/settings/notifications/push/subscribe", map[string]string{
+		"endpoint": "http://fcm.googleapis.com/fcm/send/bad",
+		"p256dh":   "bad",
+		"auth":     "bad",
+	}), http.StatusBadRequest)
+
+	p256dh, _, err := webpush.GenerateVAPIDKeys()
+	require.NoError(t, err)
+	authBytes := make([]byte, 16)
+	_, err = rand.Read(authBytes)
+	require.NoError(t, err)
+	authB64 := base64.RawURLEncoding.EncodeToString(authBytes)
+	endpoint := "https://fcm.googleapis.com/fcm/send/test-token"
+
+	subResp := session.MakeRequest(t, NewRequestWithJSON(t, "POST", "/user/settings/notifications/push/subscribe", map[string]string{
+		"endpoint":   endpoint,
+		"p256dh":     p256dh,
+		"auth":       authB64,
+		"deviceName": "CI Browser",
+	}), http.StatusCreated)
+	var subData struct {
+		ID         int64  `json:"id"`
+		DeviceName string `json:"deviceName"`
+	}
+	subData = DecodeJSON(t, subResp, subData)
+	subID := subData.ID
+	assert.Equal(t, "CI Browser", subData.DeviceName)
+
+	// Another user must not be able to delete user2's subscription
+	otherSession := loginUser(t, "user4")
+	otherSession.MakeRequest(t, NewRequestWithValues(t, "POST", "/user/settings/notifications/push/delete", map[string]string{
+		"id": strconv.FormatInt(subID, 10),
+	}), http.StatusOK)
+	unittest.AssertExistsAndLoadBean(t, &activities_model.PushSubscription{ID: subID, UserID: 2})
+
+	// Unsubscribe removes user2's subscription
+	session.MakeRequest(t, NewRequestWithJSON(t, "POST", "/user/settings/notifications/push/unsubscribe", map[string]string{
+		"endpoint": endpoint,
+	}), http.StatusOK)
+	unittest.AssertNotExistsBean(t, &activities_model.PushSubscription{ID: subID})
+
+	// Re-subscribe and delete via UI endpoint
+	subResp = session.MakeRequest(t, NewRequestWithJSON(t, "POST", "/user/settings/notifications/push/subscribe", map[string]string{
+		"endpoint": endpoint,
+		"p256dh":   p256dh,
+		"auth":     authB64,
+	}), http.StatusCreated)
+	subData = DecodeJSON(t, subResp, subData)
+	subID = subData.ID
+	session.MakeRequest(t, NewRequestWithValues(t, "POST", "/user/settings/notifications/push/delete", map[string]string{
+		"id": strconv.FormatInt(subID, 10),
+	}), http.StatusOK)
+	unittest.AssertNotExistsBean(t, &activities_model.PushSubscription{ID: subID})
 }

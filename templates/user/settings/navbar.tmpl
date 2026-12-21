@@ -9,11 +9,9 @@
 			{{ctx.Locale.Tr "settings.account"}}
 		</a>
 		{{end}}
-		{{if $.EnableNotifyMail}}
 		<a class="{{if .PageIsSettingsNotifications}}active {{end}}item" href="{{AppSubUrl}}/user/settings/notifications">
 			{{ctx.Locale.Tr "notifications"}}
 		</a>
-		{{end}}
 		<a class="{{if .PageIsSettingsAppearance}}active {{end}}item" href="{{AppSubUrl}}/user/settings/appearance">
 			{{ctx.Locale.Tr "settings.appearance"}}
 		</a>

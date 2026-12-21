@@ -77,3 +77,18 @@ const (
 	// NotifySubjectRepository a repository is subject of an notification
 	NotifySubjectRepository NotifySubjectType = "Repository"
 )
+
+// WebNotification represents a real-time foreground or Web Push notification payload
+type WebNotification struct {
+	Title             string `json:"title"`
+	Body              string `json:"body"`
+	URL               string `json:"url"`
+	Tag               string `json:"tag"`
+	Source            string `json:"source"`
+	RepoName          string `json:"repoName,omitempty"`
+	IssueIndex        int64  `json:"issueIndex,omitempty"`
+	ActorName         string `json:"actorName,omitempty"`
+	Icon              string `json:"icon,omitempty"`
+	IsTest            bool   `json:"isTest,omitempty"`
+	ForegroundEnabled bool   `json:"foregroundEnabled,omitempty"`
+}

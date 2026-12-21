@@ -1158,7 +1158,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['**/*.worker.*', '**/*.sharedworker.*'],
+    files: ['**/*.worker.*', '**/*.sharedworker.*', '**/*-serviceworker.*'],
     rules: {
       'no-restricted-globals': [2, 'window', ...restrictedGlobals],
     },

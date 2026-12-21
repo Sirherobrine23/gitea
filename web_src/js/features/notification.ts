@@ -1,9 +1,62 @@
 import {GET} from '../modules/fetch.ts';
 import {toggleElem, createElementFromHTML} from '../utils/dom.ts';
 import {onUserEvent} from '../modules/worker.ts';
+import {showInfoToast} from '../modules/toast.ts';
+import {html, htmlRaw} from '../utils/html.ts';
+import type {NotificationEventData} from '../types.ts';
+import type {SvgName} from '../svg.ts';
 
 const {appSubUrl, notificationSettings} = window.config;
+const notificationDedupWindowMs = 10_000;
+const recentNotificationTags = new Map<string, number>();
 let notificationSequenceNumber = 0;
+
+export function isSafeNotificationUrl(url: string): boolean {
+  return url.startsWith('/') && !url.startsWith('//');
+}
+
+function notificationIcon(source: string): SvgName {
+  switch (source) {
+    case 'issue':
+      return 'octicon-issue-opened';
+    case 'pull':
+      return 'octicon-git-pull-request';
+    case 'repository':
+      return 'octicon-repo';
+    default:
+      return 'octicon-bell';
+  }
+}
+
+export function showForegroundNotification(data: NotificationEventData): void {
+  if (document.visibilityState !== 'visible') return;
+  if (!data.isTest && data.tag) {
+    const now = Date.now();
+    if (recentNotificationTags.size > 64) {
+      for (const [tag, ts] of recentNotificationTags) {
+        if (now - ts >= notificationDedupWindowMs) recentNotificationTags.delete(tag);
+      }
+    }
+    const prev = recentNotificationTags.get(data.tag);
+    if (prev !== undefined && now - prev < notificationDedupWindowMs) return;
+    recentNotificationTags.set(data.tag, now);
+  }
+
+  const innerHtml = html`<div class="toast-notification-title">${data.title}</div><div class="toast-notification-body">${data.body}</div>`;
+  const contentHtml = isSafeNotificationUrl(data.url) ?
+    html`<a class="toast-notification-link muted tw-block" href="${data.url}">${htmlRaw(innerHtml)}</a>` :
+    innerHtml;
+
+  showInfoToast(contentHtml, {
+    useHtmlBody: true,
+    icon: notificationIcon(data.source),
+    gravity: 'top',
+    position: 'right',
+    duration: 6000,
+    preventDuplicates: data.tag || true,
+    className: 'toast-info toast-notification',
+  });
+}
 
 async function receiveUpdateCount(count: number) {
   toggleElem('.notification_count', count !== 0);
@@ -26,6 +79,7 @@ export function initNotificationCount() {
 
   let pollerStarted = false;
   onUserEvent('notification-count', (msg) => { receiveUpdateCount(msg.eventData.count) }); // no await
+  onUserEvent('notification', (msg) => { showForegroundNotification(msg.eventData) });
   onUserEvent('worker-attached', () => { updateNotificationCount(); updateNotificationTable() }); // no await
   onUserEvent('worker-unavailable', () => {
     if (pollerStarted) return;

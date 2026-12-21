@@ -5,9 +5,10 @@ package uinotification
 
 import (
 	"context"
+	"sync"
+	"time"
 
 	activities_model "gitea.dev/models/activities"
-	"gitea.dev/models/db"
 	issues_model "gitea.dev/models/issues"
 	repo_model "gitea.dev/models/repo"
 	user_model "gitea.dev/models/user"
@@ -15,6 +16,7 @@ import (
 	"gitea.dev/modules/graceful"
 	"gitea.dev/modules/log"
 	"gitea.dev/modules/queue"
+	"gitea.dev/services/notifications"
 	notify_service "gitea.dev/services/notify"
 )
 
@@ -50,6 +52,40 @@ func NewNotifier() notify_service.Notifier {
 	return ns
 }
 
+type dispatchKey struct {
+	userID int64
+	tag    string
+}
+
+const dispatchDedupWindow = 10 * time.Second
+
+var (
+	recentDispatchesMu sync.Mutex
+	recentDispatches   = make(map[dispatchKey]time.Time)
+)
+
+func shouldDispatchNotification(userID int64, tag string) bool {
+	if tag == "" {
+		return true
+	}
+	now := time.Now()
+	recentDispatchesMu.Lock()
+	defer recentDispatchesMu.Unlock()
+	if len(recentDispatches) > 256 {
+		for k, ts := range recentDispatches {
+			if now.Sub(ts) >= dispatchDedupWindow {
+				delete(recentDispatches, k)
+			}
+		}
+	}
+	key := dispatchKey{userID: userID, tag: tag}
+	if prev, ok := recentDispatches[key]; ok && now.Sub(prev) < dispatchDedupWindow {
+		return false
+	}
+	recentDispatches[key] = now
+	return true
+}
+
 func handler(items ...issueNotificationOpts) []issueNotificationOpts {
 	ctx := graceful.GetManager().ShutdownContext()
 	for _, opts := range items {
@@ -61,8 +97,15 @@ func handler(items ...issueNotificationOpts) []issueNotificationOpts {
 			}
 			continue
 		}
+		if len(notifiedIDs) == 0 {
+			continue
+		}
+		payload := notifications.BuildIssueNotificationPayload(ctx, opts.IssueID, opts.CommentID, opts.NotificationAuthorID)
 		for _, userID := range notifiedIDs {
 			notify_service.NotificationCountChange(ctx, userID)
+			if payload != nil && shouldDispatchNotification(userID, payload.Tag) {
+				notify_service.UserNotification(ctx, userID, payload)
+			}
 		}
 	}
 	return nil
@@ -261,10 +304,16 @@ func (ns *notificationService) PullRequestReviewRequest(ctx context.Context, doe
 }
 
 func (ns *notificationService) RepoPendingTransfer(ctx context.Context, doer, newOwner *user_model.User, repo *repo_model.Repository) {
-	err := db.WithTx(ctx, func(ctx context.Context) error {
-		return activities_model.CreateRepoTransferNotification(ctx, doer, newOwner, repo)
-	})
+	notifiedIDs, err := activities_model.CreateRepoTransferNotification(ctx, doer, newOwner, repo)
 	if err != nil {
 		log.Error("CreateRepoTransferNotification: %v", err)
+		return
+	}
+	payload := notifications.BuildRepoTransferNotificationPayload(doer, repo)
+	for _, userID := range notifiedIDs {
+		notify_service.NotificationCountChange(ctx, userID)
+		if payload != nil && shouldDispatchNotification(userID, payload.Tag) {
+			notify_service.UserNotification(ctx, userID, payload)
+		}
 	}
 }

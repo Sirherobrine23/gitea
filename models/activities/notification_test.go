@@ -86,7 +86,9 @@ func TestCreateRepoTransferNotificationForBots(t *testing.T) {
 	require.NoError(t, user_model.UpdateUserCols(t.Context(), bot, "type"))
 
 	for repoID, newOwner := range map[int64]*user_model.User{1: bot, 3: {ID: 3, Type: user_model.UserTypeOrganization}} {
-		require.NoError(t, activities_model.CreateRepoTransferNotification(t.Context(), &user_model.User{ID: 1}, newOwner, &repo_model.Repository{ID: repoID}))
+		notifiedIDs, err := activities_model.CreateRepoTransferNotification(t.Context(), &user_model.User{ID: 1}, newOwner, &repo_model.Repository{ID: repoID})
+		require.NoError(t, err)
+		assert.Contains(t, notifiedIDs, bot.ID)
 		unittest.AssertExistsAndLoadBean(t, &activities_model.Notification{UserID: bot.ID, RepoID: repoID, Source: activities_model.NotificationSourceRepository})
 	}
 }

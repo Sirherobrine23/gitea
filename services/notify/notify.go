@@ -555,6 +555,14 @@ func NotificationCountChange(ctx context.Context, userID int64) {
 	}
 }
 
+func UserNotification(ctx context.Context, userID int64, payload *api.WebNotification) {
+	defer recoverPanic()
+
+	for _, notifier := range notifiers {
+		notifier.UserNotification(ctx, userID, payload)
+	}
+}
+
 // Callers must invoke this after any stopwatch start/stop/cancel so the user's connected tabs refresh.
 func StopwatchChanged(ctx context.Context, user *user_model.User) {
 	defer recoverPanic()

@@ -19,3 +19,12 @@ type LastConfig struct {
 func (LastConfig) StateName() string {
 	return "last-config"
 }
+
+type WebPushVAPIDState struct {
+	PublicKey           string `json:"public_key"`
+	EncryptedPrivateKey string `json:"encrypted_private_key"`
+}
+
+func (WebPushVAPIDState) StateName() string {
+	return "webpush-vapid"
+}

@@ -1,6 +1,95 @@
 {{template "user/settings/layout_head" (dict "pageClass" "user settings")}}
 	<div class="user-setting-content">
 		<h4 class="ui top attached header">
+			{{ctx.Locale.Tr "settings.browser_notifications.title"}}
+		</h4>
+		<div class="ui attached segment">
+			<p>{{ctx.Locale.Tr "settings.browser_notifications.desc"}}</p>
+			<form class="ui form tw-w-full" action="{{AppSubUrl}}/user/settings/notifications/browser" method="post">
+				<div class="field">
+					<div class="ui checkbox">
+						<input name="foreground_enabled" type="checkbox" value="true" {{if .ForegroundNotificationsEnabled}}checked{{end}}>
+						<label>{{ctx.Locale.Tr "settings.browser_notifications.foreground"}}</label>
+					</div>
+					<p class="help">{{ctx.Locale.Tr "settings.browser_notifications.foreground_desc"}}</p>
+				</div>
+				{{if .PushNotificationsEnabled}}
+				<div class="field">
+					<div class="ui checkbox">
+						<input name="background_enabled" type="checkbox" value="true" {{if .BackgroundNotificationsEnabled}}checked{{end}}>
+						<label>{{ctx.Locale.Tr "settings.browser_notifications.background"}}</label>
+					</div>
+					<p class="help">{{ctx.Locale.Tr "settings.browser_notifications.background_desc"}}</p>
+				</div>
+				{{end}}
+				<div class="field">
+					<button type="submit" class="ui primary button">{{ctx.Locale.Tr "settings.browser_notifications.submit"}}</button>
+				</div>
+			</form>
+		</div>
+
+		{{if .PushNotificationsEnabled}}
+		<h4 class="ui top attached header">
+			{{ctx.Locale.Tr "settings.browser_notifications.devices_title"}}
+		</h4>
+		<div class="ui attached segment" id="browser-push-settings"
+			data-vapid-public-key="{{.VAPIDPublicKey}}"
+			data-sw-url="{{AppSubUrl}}/-/service-worker.js"
+			data-sw-scope="{{AppSubUrl}}/"
+			data-msg-status-enabled="{{ctx.Locale.Tr "settings.browser_notifications.status_enabled"}}"
+			data-msg-status-disabled="{{ctx.Locale.Tr "settings.browser_notifications.status_disabled"}}"
+			data-msg-error-insecure="{{ctx.Locale.Tr "settings.browser_notifications.error_insecure"}}"
+			data-msg-error-unsupported="{{ctx.Locale.Tr "settings.browser_notifications.error_unsupported"}}"
+			data-msg-error-denied="{{ctx.Locale.Tr "settings.browser_notifications.error_denied"}}"
+			data-msg-error-subscribe="{{ctx.Locale.Tr "settings.browser_notifications.error_subscribe"}}"
+			data-msg-error-unsubscribe="{{ctx.Locale.Tr "settings.browser_notifications.error_unsubscribe"}}"
+			data-msg-test-sent="{{ctx.Locale.Tr "settings.browser_notifications.test_sent"}}"
+			data-msg-test-none="{{ctx.Locale.Tr "settings.browser_notifications.test_none"}}"
+			data-msg-test-partial-failure="{{ctx.Locale.Tr "settings.browser_notifications.test_partial_failure"}}"
+		>
+			<p>{{ctx.Locale.Tr "settings.browser_notifications.devices_desc"}}</p>
+			<div class="ui message tw-hidden" id="push-status-message"></div>
+			<div class="ui form tw-mb-4">
+				<div class="field">
+					<label for="push-device-name">{{ctx.Locale.Tr "settings.browser_notifications.device_name"}}</label>
+					<input id="push-device-name" type="text" maxlength="255" placeholder="{{ctx.Locale.Tr "settings.browser_notifications.device_name_placeholder"}}">
+				</div>
+				<div class="flex-text-block tw-flex-wrap">
+					<button type="button" id="push-subscribe-btn" class="ui primary button">{{ctx.Locale.Tr "settings.browser_notifications.enable_device"}}</button>
+					<button type="button" id="push-unsubscribe-btn" class="ui button tw-hidden">{{ctx.Locale.Tr "settings.browser_notifications.disable_device"}}</button>
+					<button type="button" id="push-test-btn" class="ui button">{{ctx.Locale.Tr "settings.browser_notifications.test_button"}}</button>
+				</div>
+			</div>
+			<div class="flex-divided-list items-with-main">
+				{{range $sub := .PushSubscriptions}}
+					<div class="item" data-endpoint-hash="{{$sub.EndpointHash}}">
+						<div class="item-leading">
+							{{svg "octicon-device-desktop" 24}}
+						</div>
+						<div class="item-main">
+							<div class="item-title flex-text-inline">
+								<span>{{$sub.DeviceName}}</span>
+								<span class="ui tiny primary label push-current-device-badge tw-hidden">{{ctx.Locale.Tr "settings.browser_notifications.current_device"}}</span>
+							</div>
+							<div class="item-body">
+								<i>{{ctx.Locale.Tr "settings.added_on" (DateUtils.AbsoluteShort $sub.CreatedUnix)}}</i>
+							</div>
+						</div>
+						<div class="item-trailing">
+							<button type="button" class="ui red tiny button link-action" data-url="{{AppSubUrl}}/user/settings/notifications/push/delete?id={{$sub.ID}}">
+								{{ctx.Locale.Tr "remove"}}
+							</button>
+						</div>
+					</div>
+				{{else}}
+					<p class="tw-text-text-light">{{ctx.Locale.Tr "settings.browser_notifications.no_devices"}}</p>
+				{{end}}
+			</div>
+		</div>
+		{{end}}
+
+		{{if .EnableNotifyMail}}
+		<h4 class="ui top attached header">
 			{{ctx.Locale.Tr "notifications"}}
 		</h4>
 		<div class="ui attached segment">
@@ -57,6 +146,7 @@
 				</div>
 			</div>
 		</div>
+		{{end}}
 		{{end}}
 	</div>
 

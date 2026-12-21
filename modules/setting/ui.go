@@ -54,9 +54,13 @@ var UI = struct {
 	DefaultShowFullName bool
 
 	Notification struct {
-		MinTimeout  time.Duration
-		TimeoutStep time.Duration
-		MaxTimeout  time.Duration
+		MinTimeout              time.Duration
+		TimeoutStep             time.Duration
+		MaxTimeout              time.Duration
+		EnablePushNotifications bool
+		VAPIDPublicKey          string `ini:"VAPID_PUBLIC_KEY"`
+		VAPIDPrivateKey         string `ini:"VAPID_PRIVATE_KEY"`
+		VAPIDSubject            string `ini:"VAPID_SUBJECT"`
 	} `ini:"ui.notification"`
 
 	SVG struct {
@@ -109,13 +113,18 @@ var UI = struct {
 	AmbiguousUnicodeDetection: true,
 
 	Notification: struct {
-		MinTimeout  time.Duration
-		TimeoutStep time.Duration
-		MaxTimeout  time.Duration
+		MinTimeout              time.Duration
+		TimeoutStep             time.Duration
+		MaxTimeout              time.Duration
+		EnablePushNotifications bool
+		VAPIDPublicKey          string `ini:"VAPID_PUBLIC_KEY"`
+		VAPIDPrivateKey         string `ini:"VAPID_PRIVATE_KEY"`
+		VAPIDSubject            string `ini:"VAPID_SUBJECT"`
 	}{
-		MinTimeout:  10 * time.Second,
-		TimeoutStep: 10 * time.Second,
-		MaxTimeout:  60 * time.Second,
+		MinTimeout:              10 * time.Second,
+		TimeoutStep:             10 * time.Second,
+		MaxTimeout:              60 * time.Second,
+		EnablePushNotifications: true,
 	},
 	SVG: struct {
 		Enabled bool `ini:"ENABLE_RENDER"`

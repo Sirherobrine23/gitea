@@ -116,8 +116,9 @@ func init() {
 }
 
 // CreateRepoTransferNotification creates a notification for the user a repository was transferred to
-func CreateRepoTransferNotification(ctx context.Context, doer, newOwner *user_model.User, repo *repo_model.Repository) error {
-	return db.WithTx(ctx, func(ctx context.Context) error {
+func CreateRepoTransferNotification(ctx context.Context, doer, newOwner *user_model.User, repo *repo_model.Repository) ([]int64, error) {
+	var notifiedIDs []int64
+	err := db.WithTx(ctx, func(ctx context.Context) error {
 		var notify []*Notification
 
 		if newOwner.IsOrganization() {
@@ -126,6 +127,7 @@ func CreateRepoTransferNotification(ctx context.Context, doer, newOwner *user_mo
 				return err
 			}
 			for userID := range users {
+				notifiedIDs = append(notifiedIDs, userID)
 				notify = append(notify, &Notification{
 					UserID:    userID,
 					RepoID:    repo.ID,
@@ -135,6 +137,7 @@ func CreateRepoTransferNotification(ctx context.Context, doer, newOwner *user_mo
 				})
 			}
 		} else {
+			notifiedIDs = []int64{newOwner.ID}
 			notify = []*Notification{{
 				UserID:    newOwner.ID,
 				RepoID:    repo.ID,
@@ -146,6 +149,10 @@ func CreateRepoTransferNotification(ctx context.Context, doer, newOwner *user_mo
 
 		return db.Insert(ctx, notify)
 	})
+	if err != nil {
+		return nil, err
+	}
+	return notifiedIDs, nil
 }
 
 func createIssueNotification(ctx context.Context, userID int64, issue *issues_model.Issue, commentID, updatedByID int64) error {
