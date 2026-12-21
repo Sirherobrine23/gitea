@@ -5,7 +5,6 @@ package setting
 
 import (
 	"context"
-	"fmt"
 	stdlog "log"
 	"net/http"
 	"net/netip"
@@ -18,6 +17,7 @@ import (
 
 	"gitea.dev/modules/json"
 	"gitea.dev/modules/log"
+
 	"sirherobrine23.com.br/Sirherobrine23/whois"
 )
 
@@ -99,7 +99,7 @@ func ProcessBlockConfig() {
 						isAddr := func(r rune) bool {
 							return !(unicode.IsNumber(r) || unicode.IsLetter(r) || r == ':' || r == '/' || r == '.')
 						}
-						if response, err := whois.Query(ctx, "whois.radb.net", fmt.Sprintf("!g%s", query)); err == nil {
+						if response, err := whois.Query(ctx, "whois.radb.net", "!g"+query); err == nil {
 							for p := range strings.FieldsFuncSeq(response.Body, isAddr) {
 								if p != "" {
 									if cidr, err := netip.ParsePrefix(p); err == nil && cidr.IsValid() {
@@ -110,7 +110,7 @@ func ProcessBlockConfig() {
 							}
 						}
 
-						if response, err := whois.Query(context.Background(), "whois.ripe.net", fmt.Sprintf("-i origin %s", query)); err == nil {
+						if response, err := whois.Query(context.Background(), "whois.ripe.net", "-i origin "+query); err == nil {
 							for line := range strings.SplitSeq(response.Body, "\n") {
 								line = strings.TrimSpace(line)
 								if routev4, okv4 := strings.CutPrefix(line, "route:"); okv4 {
@@ -169,7 +169,9 @@ func ProcessBlockConfig() {
 func loadBlockConfig(rootCfg ConfigProvider) {
 	var BlockConfig BlockerConfig
 	sec := rootCfg.Section("block")
-	sec.MapTo(&BlockConfig)
+	if err := sec.MapTo(&BlockConfig); err != nil {
+		log.Fatal("Failed to map blocker settings: %v", err)
+	}
 	BlockConfigs[0] = &BlockConfig
 
 	if sec.HasKey("CONFIG_FILE") {

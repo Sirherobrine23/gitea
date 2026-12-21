@@ -349,7 +349,6 @@ func listen(m http.Handler, handleRedirector bool) error {
 	m = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if setting.IsBlock(r) {
 			w.WriteHeader(http.StatusBadRequest)
-			w.Write(nil)
 			return
 		}
 

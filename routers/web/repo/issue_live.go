@@ -7,9 +7,9 @@ import (
 	stdcontext "context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -19,6 +19,7 @@ import (
 	"gitea.dev/models/unit"
 	user_model "gitea.dev/models/user"
 	"gitea.dev/modules/graceful"
+	"gitea.dev/modules/json"
 	"gitea.dev/modules/log"
 	"gitea.dev/modules/reqctx"
 	"gitea.dev/modules/setting"
@@ -177,12 +178,7 @@ func issueLiveNodeAttribute(node *nethtml.Node, name string) string {
 }
 
 func issueLiveNodeHasClass(node *nethtml.Node, className string) bool {
-	for _, current := range strings.Fields(issueLiveNodeAttribute(node, "class")) {
-		if current == className {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(strings.Fields(issueLiveNodeAttribute(node, "class")), className)
 }
 
 func issueLiveIsCommentKey(value string) bool {
@@ -578,7 +574,11 @@ func IssueLive(ctx *context.Context) {
 		log.Warn("Unable to accept issue live WebSocket: %v", err)
 		return
 	}
-	defer conn.CloseNow()
+	defer func() {
+		if err := conn.CloseNow(); err != nil {
+			log.Debug("Unable to close issue live WebSocket: %v", err)
+		}
+	}()
 	conn.SetReadLimit(issueLiveReadLimit)
 
 	clientStateList, initialized, err := issueLiveReadResume(connectionCtx, conn)
