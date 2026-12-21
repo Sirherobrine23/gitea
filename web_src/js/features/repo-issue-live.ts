@@ -112,12 +112,13 @@ function currentTimelineEntries(commentList: HTMLElement, timelineEnd: HTMLEleme
 }
 
 function timelineReactionState(element: HTMLElement) {
-  const parts = [...element.querySelectorAll<HTMLElement>('.bottom-reactions [data-reaction-content]')].map((reaction) => {
-    const content = reaction.getAttribute('data-reaction-content') ?? '';
-    const reacted = reaction.getAttribute('data-has-reacted') ?? '';
-    const count = reaction.querySelector<HTMLElement>('.reaction-count')?.textContent?.trim() ?? '';
-    return `${content}:${reacted}:${count}`;
-  });
+  const parts = [...element.querySelectorAll<HTMLElement>('.bottom-reactions [data-reaction-content]')]
+    .filter((reaction) => !reaction.closest('.reaction-picker')).map((reaction) => {
+      const content = reaction.getAttribute('data-reaction-content') ?? '';
+      const reacted = reaction.getAttribute('data-has-reacted') ?? '';
+      const count = reaction.querySelector<HTMLElement>('.reaction-count')?.textContent?.trim() ?? '';
+      return `${content}:${reacted}:${count}`;
+    });
   parts.sort();
   return parts.join('|');
 }

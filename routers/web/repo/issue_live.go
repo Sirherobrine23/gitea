@@ -249,6 +249,9 @@ func issueLiveReactionState(node *nethtml.Node) string {
 	var collect func(*nethtml.Node)
 	collect = func(current *nethtml.Node) {
 		if current.Type == nethtml.ElementNode {
+			if issueLiveNodeHasClass(current, "reaction-picker") {
+				return
+			}
 			if reaction := issueLiveNodeAttribute(current, "data-reaction-content"); reaction != "" {
 				count := ""
 				if countNode := issueLiveFindDescendantByClass(current, "reaction-count"); countNode != nil {
