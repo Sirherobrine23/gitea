@@ -17,7 +17,6 @@ import (
 
 	issues_model "gitea.dev/models/issues"
 	"gitea.dev/models/unit"
-	user_model "gitea.dev/models/user"
 	"gitea.dev/modules/graceful"
 	"gitea.dev/modules/json"
 	"gitea.dev/modules/log"
@@ -26,7 +25,6 @@ import (
 	"gitea.dev/modules/templates"
 	"gitea.dev/services/context"
 	issue_service "gitea.dev/services/issue"
-	user_service "gitea.dev/services/user"
 
 	"github.com/coder/websocket"
 	nethtml "golang.org/x/net/html"
@@ -145,12 +143,11 @@ func prepareIssueLiveSnapshot(ctx *context.Context) (string, error) {
 	ctx.Data["IsAttachmentEnabled"] = setting.Attachment.Enabled
 	ctx.Data["AllowedIssueReactions"] = setting.UI.Reactions
 	ctx.Data["IsIssuePoster"] = ctx.IsSigned && issue.IsPoster(ctx.Doer.ID)
+	ctx.Data["CanEditIssue"] = issue_service.CanEditIssue(ctx.Doer, ctx.Repo.Permission, issue)
 	ctx.Data["HasIssuesOrPullsWritePermission"] = ctx.Repo.Permission.CanWriteIssuesOrPulls(issue.IsPull)
 	ctx.Data["HasProjectsWritePermission"] = ctx.Repo.Permission.CanWrite(unit.TypeProjects)
 	ctx.Data["IsRepoAdmin"] = ctx.IsSigned && (ctx.Repo.Permission.IsAdmin() || ctx.Doer.IsAdmin)
-	ctx.Data["CanBlockUser"] = func(blocker, blockee *user_model.User) bool {
-		return user_service.CanBlockUser(ctx, ctx.Doer, blocker, blockee)
-	}
+	prepareConvContentPermissions(ctx, issue)
 	if issue.IsPull {
 		ctx.Data["BaseTarget"] = issue.PullRequest.BaseBranch
 		canMarkConversation, err := issues_model.CanMarkConversation(ctx, issue, ctx.Doer, ctx.Repo.Permission)
