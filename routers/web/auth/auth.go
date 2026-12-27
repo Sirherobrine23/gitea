@@ -493,6 +493,7 @@ func HandleSignOut(ctx *context.Context) {
 func SignOut(ctx *context.Context) {
 	if ctx.Doer != nil {
 		websocket_service.PublishLogout(ctx.Doer.ID, ctx.Session.ID())
+		user_service.ClearUserPresence(ctx.Doer.ID)
 	}
 
 	impersonator := audit.ImpersonatorFromContext(ctx)

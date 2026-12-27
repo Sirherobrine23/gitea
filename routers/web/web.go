@@ -50,6 +50,7 @@ import (
 	auth_service "gitea.dev/services/auth"
 	"gitea.dev/services/context"
 	"gitea.dev/services/forms"
+	user_service "gitea.dev/services/user"
 
 	chi_middleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
@@ -171,6 +172,8 @@ func newWebAuthMiddleware() *AuthMiddleware {
 		if ctx.Doer == nil {
 			// ensure the session uid is deleted
 			_ = ctx.Session.Delete(session.KeyUID)
+		} else if !isSessionless && !ctx.IsBasicAuth {
+			user_service.RecordUserActivity(ctx.Doer.ID)
 		}
 	}
 	return webAuth

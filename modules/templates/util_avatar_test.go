@@ -19,6 +19,23 @@ func TestAvatarHTML(t *testing.T) {
 	assert.Equal(t, `<img loading="lazy" alt class="avatar" src="/a.png" width="20" height="20">`, string(AvatarHTML("/a.png", 20, "avatar", "")))
 }
 
+func TestAvatarHTMLWithPresence(t *testing.T) {
+	plain := AvatarHTMLWithPresence("/avatar.png", 20, "ui avatar", "gitroot", "")
+	assert.Equal(t, AvatarHTML("/avatar.png", 20, "ui avatar", "gitroot"), plain)
+
+	small := string(AvatarHTMLWithPresence("/avatar.png", 20, "ui avatar tw-mr-1", "gitroot", "online"))
+	assert.Contains(t, small, `class="user-avatar-presence user-avatar-presence-sm tw-mr-1"`)
+	assert.Contains(t, small, `class="ui avatar"`)
+	assert.Contains(t, small, `class="user-avatar-presence-dot is-online"`)
+
+	medium := string(AvatarHTMLWithPresence("/avatar.png", 40, "ui avatar", "gitroot", "busy"))
+	assert.Contains(t, medium, `class="user-avatar-presence user-avatar-presence-md"`)
+	assert.Contains(t, medium, `class="user-avatar-presence-dot is-busy"`)
+
+	large := AvatarHTMLWithPresence("/avatar.png", 256, "ui avatar profile-avatar-image", "gitroot", "away")
+	assert.Equal(t, AvatarHTML("/avatar.png", 256, "ui avatar profile-avatar-image", "gitroot"), large)
+}
+
 func TestAvatarNil(t *testing.T) {
 	au := NewAvatarUtils(t.Context())
 	want := AvatarHTML(avatars.DefaultAvatarLink(), 24, avatars.DefaultAvatarClass, "")

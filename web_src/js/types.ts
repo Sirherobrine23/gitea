@@ -110,7 +110,8 @@ export type UserEventType = UserEventMessage['eventType'];
 
 export type WorkerEventMessage =
   {workerEvent: 'error', message: string} |
-  {workerEvent: 'close'};
+  {workerEvent: 'close'} |
+  {workerEvent: 'ping'};
 
 export type WorkerInboundMessage =
   {msgType: 'user-event', msgData: UserEventMessage} |
@@ -120,4 +121,4 @@ export type SharedWorkerControlMessage = {
   type: 'start',
   url: string,
   showDebugLog: boolean,
-} | {type: 'close'} | {type: 'subscribe', eventType: string, params: Record<string, unknown>};
+} | {type: 'close'} | {type: 'pong'} | {type: 'subscribe', eventType: string, params: Record<string, unknown>};

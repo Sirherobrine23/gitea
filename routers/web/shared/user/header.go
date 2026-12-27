@@ -6,6 +6,7 @@ package user
 import (
 	"errors"
 	"net/url"
+	"time"
 
 	"gitea.dev/models/db"
 	"gitea.dev/models/organization"
@@ -22,6 +23,7 @@ import (
 	"gitea.dev/modules/setting"
 	"gitea.dev/modules/util"
 	"gitea.dev/services/context"
+	user_service "gitea.dev/services/user"
 )
 
 // prepareContextForProfileBigAvatar set the context for big avatar view on the profile page
@@ -78,6 +80,14 @@ func prepareContextForProfileBigAvatar(ctx *context.Context) error {
 			return err
 		}
 	}
+
+	profileSettings, err := user_service.GetProfileSettings(ctx, ctx.ContextUser.ID)
+	if err != nil {
+		return err
+	}
+	now := time.Now()
+	ctx.Data["ProfileLocalTime"] = user_service.BuildProfileLocalTime(profileSettings, now)
+	ctx.Data["ProfilePresence"] = user_service.BuildProfilePresence(ctx.ContextUser.ID, profileSettings, now)
 	return nil
 }
 

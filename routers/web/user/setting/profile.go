@@ -47,6 +47,13 @@ func Profile(ctx *context.Context) {
 	ctx.Data["DisableGravatar"] = setting.Config().Picture.DisableGravatar.Value(ctx)
 	ctx.Data["ForceUserActivityVisibility"] = setting.Service.ForceUserActivityVisibility
 
+	profileSettings, err := user_service.GetProfileSettings(ctx, ctx.Doer.ID)
+	if err != nil {
+		ctx.ServerErrorAuto(err)
+		return
+	}
+	ctx.Data["ProfileSettings"] = profileSettings
+
 	ctx.HTML(http.StatusOK, tplSettingsProfile)
 }
 
@@ -86,6 +93,15 @@ func ProfilePost(ctx *context.Context) {
 		return
 	}
 
+	if err := user_service.ValidateProfileTimezone(form.Timezone); err != nil {
+		ctx.JSONErrorWithField(ctx.Tr("settings.timezone_invalid"), "Timezone")
+		return
+	}
+	if !user_service.IsValidProfileAvailability(form.Availability) {
+		ctx.JSONErrorWithField(ctx.Tr("settings.availability_invalid"), "Availability")
+		return
+	}
+
 	if err := user_service.UpdateUser(ctx, ctx.Doer, &user_service.UpdateOptions{
 		KeepEmailPrivate:    optional.Some(form.KeepEmailPrivate),
 		FullName:            optional.FromPtr(form.FullName),
@@ -94,6 +110,16 @@ func ProfilePost(ctx *context.Context) {
 		Location:            optional.Some(form.Location),
 		Visibility:          optional.Some(form.Visibility),
 		KeepActivityPrivate: util.Iif(setting.Service.ForceUserActivityVisibility == "", optional.Some(form.KeepActivityPrivate), nil),
+	}); err != nil {
+		ctx.JSONErrorAuto(err)
+		return
+	}
+
+	if err := user_service.UpdateProfileSettings(ctx, ctx.Doer.ID, &user_service.ProfileSettings{
+		Timezone:      form.Timezone,
+		ShowLocalTime: form.ShowLocalTime,
+		Availability:  form.Availability,
+		StatusMessage: form.StatusMessage,
 	}); err != nil {
 		ctx.JSONErrorAuto(err)
 		return

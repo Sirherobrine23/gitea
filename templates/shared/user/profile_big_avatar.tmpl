@@ -36,6 +36,40 @@
 			{{end}}
 		{{end}}
 
+		{{$isOwnProfile := eq .SignedUserID .ContextUser.ID}}
+		{{if .ProfilePresence}}
+			<div class="item flex-text-inline">
+				{{if eq .ProfilePresence.State "online"}}
+					<span class="tw-text-green flex-text-inline">{{svg "octicon-dot-fill"}}</span>
+				{{else if eq .ProfilePresence.State "busy"}}
+					<span class="tw-text-red flex-text-inline">{{svg "octicon-dot-fill"}}</span>
+				{{else if eq .ProfilePresence.State "away"}}
+					<span class="tw-text-yellow flex-text-inline">{{svg "octicon-dot-fill"}}</span>
+				{{else}}
+					<span class="tw-text-text-light flex-text-inline">{{svg "octicon-dot-fill"}}</span>
+				{{end}}
+				<span class="tw-flex-1">
+					{{if eq .ProfilePresence.State "online"}}
+						{{if .ProfilePresence.IsBrowsing}}{{ctx.Locale.Tr "user.presence.online_browsing"}}{{else}}{{ctx.Locale.Tr "user.presence.available"}}{{end}}
+					{{else if eq .ProfilePresence.State "busy"}}
+						{{ctx.Locale.Tr "user.presence.busy"}}{{if .ProfilePresence.IsBrowsing}} · {{ctx.Locale.Tr "user.presence.browsing"}}{{end}}
+					{{else if eq .ProfilePresence.State "away"}}
+						{{ctx.Locale.Tr "user.presence.away"}}
+					{{else}}
+						{{ctx.Locale.Tr "user.presence.offline"}}
+					{{end}}
+					{{if .ProfilePresence.Message}}
+						<span class="tw-text-text-light"> · {{.ProfilePresence.Message}}</span>
+					{{end}}
+				</span>
+				{{if $isOwnProfile}}
+					<a class="flex-text-inline" href="{{AppSubUrl}}/user/settings#profile-status-settings" data-tooltip-content="{{ctx.Locale.Tr "settings.profile_status"}}">
+						{{svg "octicon-pencil" 14}}
+					</a>
+				{{end}}
+			</div>
+		{{end}}
+
 		{{if .ContextUser.Location}}
 			<div class="item flex-text-inline">
 				{{svg "octicon-location"}}
@@ -48,7 +82,13 @@
 			</div>
 		{{end}}
 
-		{{$isOwnProfile := eq .SignedUserID .ContextUser.ID}}
+		{{if .ProfileLocalTime}}
+			<div class="item flex-text-inline" data-global-init="initUserProfileLocalTime" data-timezone="{{.ProfileLocalTime.TimeZone}}" data-text-same-time="{{ctx.Locale.Tr "user.local_time.same_time"}}" data-text-ahead="{{ctx.Locale.Tr "user.local_time.ahead"}}" data-text-behind="{{ctx.Locale.Tr "user.local_time.behind"}}" data-tooltip-content="{{.ProfileLocalTime.TimeZone}}">
+				{{svg "octicon-clock"}}
+				<span class="tw-flex-1 user-profile-local-time-text">{{.ProfileLocalTime.FormattedTime}} ({{.ProfileLocalTime.UTCOffset}})</span>
+			</div>
+		{{end}}
+
 		{{if or $isOwnProfile .ShowUserEmail}}
 			<div class="item flex-text-inline">
 				{{svg "octicon-mail"}}

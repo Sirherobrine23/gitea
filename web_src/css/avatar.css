@@ -4,6 +4,51 @@ img.ui.avatar {
   aspect-ratio: 1;
 }
 
+.user-avatar-presence {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  line-height: 0;
+  vertical-align: middle;
+}
+
+.user-avatar-presence-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-body);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.user-avatar-presence-sm > .user-avatar-presence-dot {
+  width: 8px;
+  height: 8px;
+}
+
+.user-avatar-presence-md > .user-avatar-presence-dot {
+  width: 11px;
+  height: 11px;
+  border-width: 2px;
+}
+
+.user-avatar-presence-dot.is-online {
+  background-color: var(--color-green);
+}
+
+.user-avatar-presence-dot.is-busy {
+  background-color: var(--color-red);
+}
+
+.user-avatar-presence-dot.is-away {
+  background-color: var(--color-yellow);
+}
+
+.user-avatar-presence-dot.is-offline {
+  background-color: var(--color-text-light-3);
+}
+
 .avatar-stack-names {
   display: inline-flex;
   align-items: center;

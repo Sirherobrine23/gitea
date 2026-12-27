@@ -13,6 +13,37 @@ type Subscriber<T extends UserEventType = UserEventType> = (msg: EventOf<T>) => 
 const subscribers = new Map<UserEventType, Set<Subscriber>>();
 let fallbackSignalled = false;
 let sharedWorker: SharedWorker | null = null;
+let directPresenceWs: WebSocket | null = null;
+
+function userEventsWsUrl(): string {
+  const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${wsProtocol}//${window.location.host}${appSubUrl}/-/ws`;
+}
+
+// Keep a direct WebSocket open for presence when SharedWorker is unavailable (e.g. browsers without SharedWorker support).
+function startDirectPresenceSocket() {
+  if (directPresenceWs || !window.WebSocket) return;
+  let closed = false;
+  const connect = () => {
+    if (closed) return;
+    const ws = new WebSocket(userEventsWsUrl());
+    directPresenceWs = ws;
+    ws.addEventListener('close', (event: CloseEvent) => {
+      if (directPresenceWs === ws) directPresenceWs = null;
+      if (closed || event.code === 3000) return;
+      setTimeout(connect, 5000);
+    });
+    ws.addEventListener('error', () => {
+      ws.close();
+    });
+  };
+  window.addEventListener('pagehide', () => {
+    closed = true;
+    directPresenceWs?.close();
+    directPresenceWs = null;
+  });
+  connect();
+}
 
 function dispatch(msg: UserEventMessage) {
   if (msg.eventType === 'worker-connected') {
@@ -26,6 +57,7 @@ function dispatch(msg: UserEventMessage) {
 function signalFallback() {
   if (fallbackSignalled) return;
   fallbackSignalled = true;
+  startDirectPresenceSocket();
   dispatch({eventType: 'worker-unavailable'});
 }
 
@@ -54,7 +86,9 @@ function init() {
   };
 
   const handleWorkerEvent = (msg: WorkerEventMessage) => {
-    if (msg.workerEvent === 'error') {
+    if (msg.workerEvent === 'ping') {
+      postSharedWorkerControlMessage(sharedWorker!, {type: 'pong'});
+    } else if (msg.workerEvent === 'error') {
       console.error('worker port event error', msg);
     } else if (msg.workerEvent === 'close') {
       postSharedWorkerControlMessage(sharedWorker!, {type: 'close'});
@@ -94,10 +128,9 @@ function init() {
   });
 
   sharedWorker.port.start();
-  const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   postSharedWorkerControlMessage(sharedWorker, {
     type: 'start',
-    url: `${wsProtocol}//${window.location.host}${appSubUrl}/-/ws`,
+    url: userEventsWsUrl(),
     showDebugLog: !window.config.runModeIsProd,
   });
   window.addEventListener('beforeunload', () => {

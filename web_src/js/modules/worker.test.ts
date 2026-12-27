@@ -18,6 +18,9 @@ class MockMessagePort {
   deliver(msg: UserEventMessage) {
     for (const cb of this.listeners['message'] || []) cb({data: {msgType: 'user-event', msgData: msg}});
   }
+  deliverWorkerEvent(msg: Extract<WorkerInboundMessage, {msgType: 'worker-event'}>['msgData']) {
+    for (const cb of this.listeners['message'] || []) cb({data: {msgType: 'worker-event', msgData: msg}});
+  }
 }
 
 let lastWorker: MockSharedWorker;
@@ -66,4 +69,13 @@ test('worker-connected flags the page and reaches its subscribers', {concurrent:
 
   expect(connects).toBe(1);
   expect(document.documentElement.getAttribute('data-user-events-connected')).toBe('true');
+});
+
+test('replies pong to worker ping to confirm an open tab', {concurrent: false}, async () => {
+  const {onUserEvent} = await freshWorker();
+  onUserEvent('worker-connected', () => {});
+
+  lastWorker.port.deliverWorkerEvent({workerEvent: 'ping'});
+
+  expect(lastWorker.port.posted).toContainEqual({type: 'pong'});
 });

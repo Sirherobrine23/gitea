@@ -42,6 +42,67 @@
 				</div>
 
 				<div class="divider"></div>
+
+				<div class="field" id="profile-local-time-settings">
+					<div class="ui checkbox">
+						<input id="show_local_time" name="show_local_time" type="checkbox" {{if .ProfileSettings.ShowLocalTime}}checked{{end}}>
+						<label for="show_local_time"><strong>{{ctx.Locale.Tr "settings.show_local_time"}}</strong></label>
+					</div>
+					<p class="help">{{ctx.Locale.Tr "settings.show_local_time_desc"}}</p>
+				</div>
+
+				<div class="field {{if .Err_Timezone}}error{{end}}">
+					<label for="timezone">{{ctx.Locale.Tr "settings.timezone"}}</label>
+					<div class="flex-text-block">
+						<div class="ui search selection dropdown tw-flex-1" id="profile-timezone-dropdown" data-initial-timezone="{{.ProfileSettings.Timezone}}">
+							<input type="hidden" id="timezone" name="timezone" value="{{.ProfileSettings.Timezone}}">
+							{{svg "octicon-triangle-down" 14 "dropdown icon"}}
+							<div class="default text">{{ctx.Locale.Tr "settings.timezone_placeholder"}}</div>
+							<div class="menu">
+								{{if .ProfileSettings.Timezone}}
+									<div class="item" data-value="{{.ProfileSettings.Timezone}}">{{.ProfileSettings.Timezone}}</div>
+								{{end}}
+							</div>
+						</div>
+						<button type="button" class="ui basic button" id="detect-timezone-button">{{ctx.Locale.Tr "settings.timezone_detect"}}</button>
+					</div>
+				</div>
+
+				<div class="divider"></div>
+
+				<div class="field" id="profile-status-settings">
+					<label><strong>{{ctx.Locale.Tr "settings.profile_status"}}</strong></label>
+				</div>
+
+				<div class="inline field {{if .Err_Availability}}error{{end}}">
+					<span class="inline field"><label for="availability">{{ctx.Locale.Tr "settings.availability"}}</label></span>
+					<div class="ui selection dropdown">
+						<input type="hidden" id="availability" name="availability" value="{{.ProfileSettings.Availability}}">
+						<div class="text">
+							{{if eq .ProfileSettings.Availability "available"}}{{ctx.Locale.Tr "settings.availability.available"}}
+							{{else if eq .ProfileSettings.Availability "busy"}}{{ctx.Locale.Tr "settings.availability.busy"}}
+							{{else if eq .ProfileSettings.Availability "away"}}{{ctx.Locale.Tr "settings.availability.away"}}
+							{{else if eq .ProfileSettings.Availability "invisible"}}{{ctx.Locale.Tr "settings.availability.invisible"}}
+							{{else}}{{ctx.Locale.Tr "settings.availability.auto"}}{{end}}
+						</div>
+						{{svg "octicon-triangle-down" 14 "dropdown icon"}}
+						<div class="menu">
+							<div class="item" data-value="auto">{{ctx.Locale.Tr "settings.availability.auto"}}</div>
+							<div class="item" data-value="available">{{ctx.Locale.Tr "settings.availability.available"}}</div>
+							<div class="item" data-value="busy">{{ctx.Locale.Tr "settings.availability.busy"}}</div>
+							<div class="item" data-value="away">{{ctx.Locale.Tr "settings.availability.away"}}</div>
+							<div class="item" data-value="invisible">{{ctx.Locale.Tr "settings.availability.invisible"}}</div>
+						</div>
+					</div>
+					<p class="help">{{ctx.Locale.Tr "settings.availability_desc"}}</p>
+				</div>
+
+				<div class="field {{if .Err_StatusMessage}}error{{end}}">
+					<label for="status_message">{{ctx.Locale.Tr "settings.status_message"}}</label>
+					<input id="status_message" name="status_message" placeholder="{{ctx.Locale.Tr "settings.status_message_placeholder"}}" value="{{.ProfileSettings.StatusMessage}}" maxlength="80">
+				</div>
+
+				<div class="divider"></div>
 				<!-- private block -->
 
 				<div class="field" id="privacy-user-settings">

@@ -181,6 +181,10 @@ type UpdateProfileForm struct {
 	Description         string `binding:"MaxSize(255)"`
 	Visibility          structs.VisibleType
 	KeepActivityPrivate bool
+	Timezone            string `binding:"MaxSize(64)"`
+	ShowLocalTime       bool
+	Availability        string `binding:"MaxSize(20)"`
+	StatusMessage       string `binding:"MaxSize(80)"`
 }
 
 // UpdateLanguageForm form for updating profile

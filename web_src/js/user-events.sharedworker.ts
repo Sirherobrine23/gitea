@@ -176,6 +176,11 @@ class WsSource {
     this.reconnectDelay = Math.min(this.reconnectDelay * 2, 60000);
   }
 
+  sendPresencePing() {
+    if (this.ws?.readyState !== WebSocket.OPEN) return;
+    this.ws.send('presence-ping\n{}');
+  }
+
   close() {
     this.closed = true;
     if (this.reconnectTimer !== null) {
@@ -190,6 +195,43 @@ class WsSource {
 const sourcesByUrl = new Map<string, Source>();
 const sourcesByPort = new Map<MessagePort, Source>();
 const wsSourcesByUrl = new Map<string, WsSource>();
+const lastPongByPort = new Map<MessagePort, number>();
+const lastPresencePingByUrl = new Map<string, number>();
+
+const tabPingIntervalMs = 15_000;
+const tabPongTimeoutMs = 45_000;
+const presencePingThrottleMs = 30_000;
+
+function deregisterPort(port: MessagePort) {
+  const source = sourcesByPort.get(port);
+  lastPongByPort.delete(port);
+  if (!source) return;
+
+  wsSourcesByUrl.get(source.url)?.unsubscribe(port);
+  const count = source.deregister(port);
+  sourcesByPort.delete(port);
+  if (count === 0) {
+    sourcesByUrl.delete(source.url);
+    lastPresencePingByUrl.delete(source.url);
+    const ws = wsSourcesByUrl.get(source.url);
+    if (ws) {
+      ws.close();
+      wsSourcesByUrl.delete(source.url);
+    }
+  }
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [port, lastPong] of lastPongByPort) {
+    if (now - lastPong > tabPongTimeoutMs) {
+      logDebug('pruning unresponsive tab port');
+      deregisterPort(port);
+      continue;
+    }
+    postWorkerEventMessage(port, {workerEvent: 'ping'});
+  }
+}, tabPingIntervalMs);
 
 (self as unknown as SharedWorkerGlobalScope).addEventListener('connect', (e: MessageEvent) => {
   for (const port of e.ports) {
@@ -198,6 +240,7 @@ const wsSourcesByUrl = new Map<string, WsSource>();
         logDebug('received control message start', event.data);
         showDebugLog = event.data.showDebugLog;
         const url = event.data.url;
+        lastPongByPort.set(port, Date.now());
         let source = sourcesByUrl.get(url);
         if (source) {
           // we have a Source registered to this url
@@ -220,16 +263,8 @@ const wsSourcesByUrl = new Map<string, WsSource>();
 
           // How this has happened I don't understand...
           // deregister from that source
-          const count = source.deregister(port);
-          // Clean-up
-          if (count === 0) {
-            sourcesByUrl.delete(source.url);
-            const ws = wsSourcesByUrl.get(source.url);
-            if (ws) {
-              ws.close();
-              wsSourcesByUrl.delete(source.url);
-            }
-          }
+          deregisterPort(port);
+          lastPongByPort.set(port, Date.now());
         }
         // Create a new Source and its WebSocket transport
         source = new Source(url);
@@ -237,25 +272,23 @@ const wsSourcesByUrl = new Map<string, WsSource>();
         sourcesByUrl.set(url, source);
         sourcesByPort.set(port, source);
         wsSourcesByUrl.set(url, new WsSource(url, source));
+      } else if (event.data.type === 'pong') {
+        const now = Date.now();
+        lastPongByPort.set(port, now);
+        const source = sourcesByPort.get(port);
+        if (source) {
+          const lastPing = lastPresencePingByUrl.get(source.url) ?? 0;
+          if (now - lastPing >= presencePingThrottleMs) {
+            lastPresencePingByUrl.set(source.url, now);
+            wsSourcesByUrl.get(source.url)?.sendPresencePing();
+          }
+        }
       } else if (event.data.type === 'subscribe') {
         const source = sourcesByPort.get(port);
         if (source) wsSourcesByUrl.get(source.url)!.subscribe(port, event.data.eventType, event.data.params);
       } else if (event.data.type === 'close') {
         logDebug('received control message close', event.data);
-        const source = sourcesByPort.get(port);
-        if (!source) return;
-
-        wsSourcesByUrl.get(source.url)!.unsubscribe(port);
-        const count = source.deregister(port);
-        sourcesByPort.delete(port);
-        if (count === 0) {
-          sourcesByUrl.delete(source.url);
-          const ws = wsSourcesByUrl.get(source.url);
-          if (ws) {
-            ws.close();
-            wsSourcesByUrl.delete(source.url);
-          }
-        }
+        deregisterPort(port);
       } else {
         // just send it back
         console.error('received control message unknown', event.data);

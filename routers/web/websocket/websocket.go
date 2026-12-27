@@ -14,6 +14,7 @@ import (
 	"gitea.dev/modules/log"
 	"gitea.dev/services/context"
 	"gitea.dev/services/pubsub"
+	user_service "gitea.dev/services/user"
 	websocket_service "gitea.dev/services/websocket"
 
 	gitea_ws "github.com/coder/websocket"
@@ -57,6 +58,9 @@ func Serve(ctx *context.Context) {
 		return
 	}
 	defer conn.CloseNow() //nolint:errcheck // best-effort close
+
+	user_service.RecordUserWebSocketConnect(ctx.Doer.ID)
+	defer user_service.RecordUserWebSocketDisconnect(ctx.Doer.ID)
 
 	sessionID := ctx.Session.ID()
 
@@ -106,6 +110,7 @@ func Serve(ctx *context.Context) {
 				log.Trace("websocket: ping failed: %v", err)
 				return
 			}
+			user_service.RecordUserWebSocketPing(ctx.Doer.ID)
 		case brokerPayload, ok := <-ch:
 			if !ok {
 				return
@@ -139,7 +144,14 @@ func readClientMessages(ctx gocontext.Context, cancelConnection gocontext.Cancel
 			continue
 		}
 		msgType, msgJSON, ok := bytes.Cut(data, []byte("\n"))
-		if !ok || string(msgType) != "client-subscribe" {
+		if !ok {
+			continue
+		}
+		if string(msgType) == "presence-ping" {
+			user_service.RecordUserWebSocketPing(doerID)
+			continue
+		}
+		if string(msgType) != "client-subscribe" {
 			continue
 		}
 		var msg struct { // keep in sync with web_src/js/user-events.sharedworker.ts

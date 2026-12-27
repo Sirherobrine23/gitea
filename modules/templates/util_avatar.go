@@ -8,6 +8,7 @@ import (
 	"html"
 	"html/template"
 	"strconv"
+	"strings"
 
 	activities_model "gitea.dev/models/activities"
 	"gitea.dev/models/avatars"
@@ -23,6 +24,13 @@ type AvatarUtils struct {
 	ctx context.Context
 }
 
+var userPresenceStateResolver func(ctx context.Context, userID int64) string
+
+// SetUserPresenceStateResolver registers a callback used to resolve a user's presence state for avatar badges.
+func SetUserPresenceStateResolver(fn func(ctx context.Context, userID int64) string) {
+	userPresenceStateResolver = fn
+}
+
 func NewAvatarUtils(ctx context.Context) *AvatarUtils {
 	return &AvatarUtils{ctx: ctx}
 }
@@ -33,6 +41,33 @@ func AvatarHTML(src string, size int, class, name string) template.HTML {
 	titleAttr := util.Iif(name == "", "", ` title="`+html.EscapeString(name)+`"`)
 	// use empty alt, otherwise if the image fails to load, the width will follow the "alt" text's width
 	return template.HTML(`<img loading="lazy" alt class="` + html.EscapeString(class) + `" src="` + html.EscapeString(src) + `"` + titleAttr + ` width="` + sizeStr + `" height="` + sizeStr + `">`)
+}
+
+// AvatarHTMLWithPresence wraps AvatarHTML with a corner status dot when presenceState is non-empty.
+func AvatarHTMLWithPresence(src string, size int, class, name, presenceState string) template.HTML {
+	if presenceState == "" || size > 64 {
+		return AvatarHTML(src, size, class, name)
+	}
+
+	var imgClasses, wrapClasses []string
+	sizeClass := "user-avatar-presence-sm"
+	if size >= 32 {
+		sizeClass = "user-avatar-presence-md"
+	}
+	wrapClasses = append(wrapClasses, "user-avatar-presence", sizeClass)
+
+	for field := range strings.FieldsSeq(class) {
+		if strings.HasPrefix(field, "tw-m") {
+			wrapClasses = append(wrapClasses, field)
+		} else {
+			imgClasses = append(imgClasses, field)
+		}
+	}
+
+	imgHTML := AvatarHTML(src, size, strings.Join(imgClasses, " "), name)
+	return template.HTML(`<span class="`+html.EscapeString(strings.Join(wrapClasses, " "))+`">`) +
+		imgHTML +
+		template.HTML(`<span class="user-avatar-presence-dot is-`+html.EscapeString(presenceState)+`" aria-hidden="true"></span></span>`)
 }
 
 // Avatar renders user avatars. args: user, size (int), class (string)
@@ -54,6 +89,9 @@ func (au *AvatarUtils) Avatar(item any, others ...any) template.HTML {
 	if user != nil {
 		src := user.AvatarLinkWithSize(au.ctx, size*setting.Avatar.RenderedSizeFactor)
 		if src != "" {
+			if userPresenceStateResolver != nil && user.ID > 0 && user.Type == user_model.UserTypeIndividual {
+				return AvatarHTMLWithPresence(src, size, class, user.DisplayName(), userPresenceStateResolver(au.ctx, user.ID))
+			}
 			return AvatarHTML(src, size, class, user.DisplayName())
 		}
 	}

@@ -39,4 +39,15 @@ const (
 	SettingsKeyAccountDeactivated = "account.deactivated"
 	SettingAccountDeactivated     = "true"
 	SettingAccountDeactivatedSync = "sync" // by the sync of an authentication source, which can activate it again
+
+	SettingsKeyProfileTimezone      = "profile.timezone"
+	SettingsKeyProfileShowLocalTime = "profile.show_local_time"
+	SettingsKeyProfileAvailability  = "profile.availability"
+	SettingsKeyProfileStatusMessage = "profile.status_message"
+
+	ProfileAvailabilityAuto      = "auto"
+	ProfileAvailabilityAvailable = "available"
+	ProfileAvailabilityBusy      = "busy"
+	ProfileAvailabilityAway      = "away"
+	ProfileAvailabilityInvisible = "invisible"
 )
